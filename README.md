@@ -46,6 +46,7 @@ src/config.py      fixed dates, thresholds, seed, paths
 src/data.py        data pipeline (Polars)
 src/baseline.py    correlation baseline: heatmap, within vs cross-sector correlation
 src/clustering.py  standardising, PCA with shuffle noise check, KMeans, silhouette scores
+src/compare.py     clusters vs sectors: crosstab, home cluster per sector, stocks outside it
 notebooks/         analysis notebooks, run in order
 docs/              proposal, process book
 data/              cached and processed data (not in git)

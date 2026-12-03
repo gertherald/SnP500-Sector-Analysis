@@ -178,4 +178,43 @@ Short entries after every work session: what I worked on, problems, what I learn
 **Next:**
 - Cross-tabulate clusters against sectors and list stocks that sit outside their sector's cluster
 
+### 2026-12-03
+
+**Focus:** Clusters vs sectors
+
+**Worked on:**
+
+*Comparing clusters with sectors*
+- Counted how many stocks of each sector land in each cluster and drew it as a heatmap
+- Found each sector's home cluster (the one holding most of its stocks) and how concentrated the sector is
+- Described each cluster by its main sector and how mixed it is
+- Listed the stocks outside their sector's home cluster and the sector they move with instead
+- Compared the result with the correlation baseline and the silhouette per sector
+
+**Problems:**
+
+*Measuring coherence*
+- The share of a sector in its home cluster looked like a good coherence score, but a sector landing in a large mixed cluster scored high without moving as a group of its own. Adding the opposite share (how much of the home cluster belongs to the sector) exposed this.
+- Not every stock outside the home cluster is a misfit. Some sectors split into sub-groups that are still almost purely their own sector. Separating "split" from "moves with another sector" kept the misfit list honest.
+
+*Reading the results*
+- Cluster numbers are arbitrary, so the raw crosstab was unreadable. Ordering the columns by main sector and the rows by home cluster put the big cells on the diagonal.
+- Naming a cluster after its largest sector can mislead: one cluster carried a sector's name although that sector was only a third of it. The cluster was really a mix of steady, defensive businesses.
+
+**Learned:**
+
+*Polars*
+- `.over()` computes a group total but keeps every row, which is exactly what is needed to turn counts into shares of a group. `group_by` would collapse the rows.
+- Without an index there is no `idxmax`: sorting and keeping the first row per group does the same job and is easier to read.
+- `when / then / otherwise` is an if/else written as an expression, applied to the whole column at once.
+
+*Findings*
+- Energy and Utilities each form their own cluster, and all three coherence measures rank them first and second.
+- Some sectors split into clean sub-groups, while others merge: defensive sectors share one cluster, cyclical sectors share another.
+- Whole sub-industries move with another sector. Payment and financial data companies move with technology, as do suppliers to data centres; telecoms and restaurants move with defensive stocks.
+- The measures agree at the top and bottom but disagree in the middle, because each one is fooled by a different situation (mixed clusters, split sectors).
+
+**Next:**
+- Test how stable the clusters are with resampled days and rolling time windows
+
 ---
