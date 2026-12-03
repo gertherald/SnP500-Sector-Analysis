@@ -163,7 +163,7 @@ def pivot_returns(returns_long: pl.DataFrame) -> pl.DataFrame:
 
 def fill_nulls_with_zero(matrix: pl.DataFrame) -> pl.DataFrame:
     """Treat a missing return as 0% (no price move), so the matrix has no holes."""
-    return matrix.fill_null(0.0)
+    return matrix.fill_null(0.0)  # every empty cell becomes 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -213,25 +213,26 @@ def spot_check_return(
     closes = stock["close"].to_list()
 
     rows = []  # one row per day, starting from day 2 (day 1 has no previous close)
-    for i in range(1, len(closes)):
+    for i in range(1, len(closes)):  # i = position of "today" in the lists
         rows.append(
             {
-                "date": dates[i],
-                "prev_close": closes[i - 1],
-                "close": closes[i],
+                "date": dates[i],  # today's date
+                "prev_close": closes[i - 1],  # yesterday's closing price
+                "close": closes[i],  # today's closing price
                 "manual_ret": closes[i] / closes[i - 1] - 1,  # return by hand
             }
         )
-    manual = pl.DataFrame(rows)
+    manual = pl.DataFrame(rows)  # list of dictionaries -> table
 
     pipeline = returns_long.filter(pl.col("ticker") == ticker).select("date", "ret")  # our returns
-    check = manual.join(pipeline, on="date")  # put both side by side
+    check = manual.join(pipeline, on="date")  # put both side by side, matched on date
+    # Absolute difference between the two: should be ~0 (only computer rounding)
     return check.with_columns((pl.col("manual_ret") - pl.col("ret")).abs().alias("difference"))
 
 
 def extreme_returns(returns_long: pl.DataFrame, limit: float = config.EXTREME_RETURN) -> pl.DataFrame:
     """Daily returns bigger than `limit` (default 50%) up or down, to check by eye."""
-    return returns_long.filter(pl.col("ret").abs() > limit)
+    return returns_long.filter(pl.col("ret").abs() > limit)  # .abs(): catches big drops and big jumps
 
 
 # ---------------------------------------------------------------------------
@@ -243,19 +244,20 @@ def save_processed(returns_long: pl.DataFrame, matrix: pl.DataFrame, sectors: pl
     returns_long.write_parquet(config.RETURNS_LONG_PATH)  # one row per stock-day
     matrix.write_parquet(config.RETURNS_MATRIX_PATH)  # stocks x days
     kept = sectors.filter(pl.col("ticker").is_in(matrix["ticker"].to_list()))  # kept stocks only
-    kept.write_parquet(config.SECTORS_PATH)
+    kept.write_parquet(config.SECTORS_PATH)  # sector labels of the stocks in the matrix
 
 
 def run_pipeline(force_refresh: bool = False) -> pl.DataFrame:
     """Fetch (or load) the data, compute returns, build and save the matrix."""
-    sectors = fetch_sectors(force_refresh)  # step 1
-    prices = fetch_prices(sectors["ticker"].to_list(), force_refresh)  # step 2
-    returns_long = build_returns_pipeline(prices.lazy(), sectors.lazy()).collect()  # step 3
-    matrix = fill_nulls_with_zero(pivot_returns(returns_long))  # step 4
-    save_processed(returns_long, matrix, sectors)  # save
+    sectors = fetch_sectors(force_refresh)  # step 1: sector list
+    prices = fetch_prices(sectors["ticker"].to_list(), force_refresh)  # step 2: prices of those tickers
+    # step 3: .lazy() turns the tables into a plan, .collect() runs the plan and returns the data
+    returns_long = build_returns_pipeline(prices.lazy(), sectors.lazy()).collect()
+    matrix = fill_nulls_with_zero(pivot_returns(returns_long))  # step 4: long -> wide, fill holes
+    save_processed(returns_long, matrix, sectors)  # write the outputs to data/processed/
     return matrix
 
 
 if __name__ == "__main__":  # runs only with `python -m src.data`
-    matrix = run_pipeline()
-    print("Matrix shape:", matrix.shape)
+    matrix = run_pipeline()  # do every step
+    print("Matrix shape:", matrix.shape)  # (stocks, ticker column + one column per day)
