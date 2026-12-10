@@ -84,7 +84,6 @@ Short entries after every work session: what I worked on, problems, what I learn
 - BeautifulSoup documentation
 - yfinance documentation
 - Wikipedia: List of S&P 500 companies
-- Python `concurrent.futures` and threadpoolctl documentation
 
 ### 2026-11-25
 
@@ -121,8 +120,6 @@ Short entries after every work session: what I worked on, problems, what I learn
 - numpy documentation: `corrcoef`
 - matplotlib documentation: `imshow`, colormaps, horizontal bar charts
 
-**Next:**
-- Standardise returns and run PCA; check whether the first component is the market
 
 ### 2026-11-26
 
@@ -170,11 +167,6 @@ Short entries after every work session: what I worked on, problems, what I learn
 - Clusters found from the data separate stocks much better than the official sectors.
 - Per sector, Energy and Utilities are clear groups, while Industrials and Materials are closer to other sectors than to themselves. This matches the correlation baseline, found with a different method.
 
-**Resources:**
-- scikit-learn documentation: `PCA` (including `svd_solver`), `KMeans`, `silhouette_score`, `silhouette_samples`
-- numpy documentation: `linalg.svd`, `linalg.eigh`
-- Horn's parallel analysis for choosing the number of components
-
 **Next:**
 - Cross-tabulate clusters against sectors and list stocks that sit outside their sector's cluster
 
@@ -215,6 +207,47 @@ Short entries after every work session: what I worked on, problems, what I learn
 - The measures agree at the top and bottom but disagree in the middle, because each one is fooled by a different situation (mixed clusters, split sectors).
 
 **Next:**
-- Test how stable the clusters are with resampled days and rolling time windows
+- Summarise the findings and prepare the presentation material
+
+### 2026-12-10
+
+**Focus:** Summary and presentation
+
+**Worked on:**
+
+*Summary notebook*
+- Collected the main results of the earlier notebooks into one summary notebook that doubles as talk notes for a short presentation to students without a finance background
+- Built the presentation visuals: a Sankey diagram of sectors flowing into clusters, stock paths of a coherent and a loose sector, one misfit against two sector averages, a table ranking every sector on the three coherence measures, and the correlation heatmap sorted by sector and by cluster
+- Added two further visuals: a rank chart comparing the three coherence measures, and the first PCA component as a pattern over the two years
+- Wrote up the limitations and a set of untested follow-up ideas, each with the finding it builds on, the test it would need and related literature. Testing the stability of the clusters (resampled days, rolling windows, parallel runs) is one of them.
+
+**Problems:**
+
+*Charts*
+- One stock grew more than tenfold and squashed every other line in the stock path chart. Showing the value of one dollar invested on a log scale fixed it: doubling and halving are the same distance from the start.
+- Eleven sectors need eleven colours, which is hard to keep apart, especially for colour-blind readers. A palette checker that simulates colour blindness passed the colours, but flagged two neighbours as too similar even for normal vision; reordering the palette fixed that, and the Sankey diagram names every sector next to its band so colour is never the only clue.
+- Plotly places Sankey nodes automatically, so the order would not match the crosstab heatmap. Placing the nodes in the same order as the heatmap keeps the two charts easy to compare.
+
+*PCA*
+- The sign of a PCA component is arbitrary, so "growth" could come out as positive in one chart and negative in another. Flipping the first component so technology is always positive kept the stock scores and the time chart consistent.
+- A component's pattern over days is hard to read on its own. Adding it up day by day and setting it next to a plain "technology minus defensive sectors" return showed the two move almost identically, which confirmed what the component means.
+
+*Polars*
+- A query plan built on a table already in memory could not show filters moving into the file read. Starting the lazy query from the Parquet file showed both optimisations: only the needed columns are read, and the filter is applied while reading.
+
+**Learned:**
+
+*PCA*
+- PCA gives two sides of one result: a score per stock, used for clustering, and a pattern over days that can be plotted like a price chart.
+- The biggest shared pattern, growth vs defensive, changed direction several times in two years, so groupings found in one period need not hold in another.
+
+*Plotly*
+- A Sankey diagram is built from plain lists: node labels, and links as (source, target, size). Fixing the node positions keeps the order under my control instead of the automatic layout.
+
+*Communication*
+- Explaining results to people without a finance background forced plain definitions: what a sector is, what "moving together" means, and why a company's customers can matter more than what it makes.
+- Three measures that agree only at the extremes is itself a result: it tells which claims are safe to make and which are not.
+
+
 
 ---
